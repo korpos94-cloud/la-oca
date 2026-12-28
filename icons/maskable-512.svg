@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="0" fill="#1a2980"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+    <path d="M96 96 H416 V416 H96 V160 H352 V352 H160 V224 H288 V288 H224"
+          fill="none" stroke="#26d0ce" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+    <circle cx="96" cy="96" r="26" fill="#fbbf24"/>
+    <!-- La oca -->
+    <ellipse cx="248" cy="300" rx="86" ry="56" fill="#f8fafc"/>
+    <path d="M312 272 C 348 238, 340 196, 366 168" fill="none" stroke="#f8fafc" stroke-width="34" stroke-linecap="round"/>
+    <circle cx="372" cy="162" r="30" fill="#f8fafc"/>
+    <path d="M398 152 L446 166 L398 182 Z" fill="#f59e0b"/>
+    <circle cx="380" cy="156" r="6" fill="#1e293b"/>
+    <path d="M196 292 C 226 262, 272 262, 300 292 C 272 318, 226 318, 196 292 Z" fill="#cbd5e1"/>
+  </g>
+</svg>
