@@ -4,15 +4,17 @@
     <meta charset="UTF-8" />
     <!-- Que encaje en el teléfono sin zoom ni cortes -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Título y descripción de respaldo: al arrancar, el juego
+         los pone desde el idioma elegido (src/idiomas/). -->
     <title>La oca</title>
-    <meta name="description" content="La oca: tablero de 63 casillas en espiral, contra la máquina o 1 contra 1 local, gratis y sin conexión" />
+    <meta name="description" id="metaDescripcion" content="La oca: tablero de 63 casillas en espiral, contra la máquina o 1 contra 1 local, gratis y sin conexión" />
 
     <!-- Instalable en el teléfono (PWA) -->
     <link rel="manifest" href="./manifest.json" />
     <meta name="theme-color" content="#1a2980" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="La oca" />
+    <meta name="apple-mobile-web-app-title" id="metaTituloApp" content="La oca" />
     <link rel="icon" type="image/svg+xml" sizes="192x192" href="./icons/icon-192.svg" />
     <!-- Pendiente conocido (igual que en el dominó): el icono de
          iPhone (apple-touch-icon) tiene que ser PNG; se añadirá
@@ -23,28 +25,39 @@
     <link rel="stylesheet" href="src/css/juego.css" />
   </head>
   <body>
+    <!-- Los textos NO van escritos aquí: cada hueco lleva su
+         marca data-i18n con la clave del texto, y el motor de
+         idiomas lo rellena desde src/idiomas/. Aquí solo
+         quedan los símbolos. -->
+
     <!-- ============ PANTALLA DE INICIO / MENÚ ============ -->
     <section class="pantalla" id="pantallaMenu">
       <div class="tarjeta">
-        <h1 id="tituloJuego">La oca</h1>
-        <p class="subtitulo" id="subtituloJuego"></p>
+        <h1 id="tituloJuego" data-i18n="juego.titulo"></h1>
+        <p class="subtitulo" id="subtituloJuego" data-i18n="juego.subtitulo"></p>
 
         <div class="botones">
           <button class="boton boton-principal" id="btnJugarMaquina">
-            🤖 Jugador contra máquina
+            🤖 <span data-i18n="menu.jugarMaquina"></span>
           </button>
 
           <!-- La oca es de suerte: no hay dificultad que elegir -->
-          <button class="boton" id="btnJugarLocal">👥 1 contra 1 local</button>
+          <button class="boton" id="btnJugarLocal">
+            👥 <span data-i18n="menu.jugarLocal"></span>
+          </button>
 
           <!-- Online: bloqueado hasta prepararlo de verdad -->
           <button class="boton boton-bloqueado" id="btnJugarOnline" disabled>
-            🌐 1 contra 1 online
-            <span class="etiqueta">Próximamente</span>
+            🌐 <span data-i18n="menu.jugarOnline"></span>
+            <span class="etiqueta" data-i18n="menu.proximamente"></span>
           </button>
 
-          <button class="boton" id="btnAjustes">⚙️ Ajustes</button>
-          <button class="boton" id="btnComoSeJuega">❓ Cómo se juega</button>
+          <button class="boton" id="btnAjustes">
+            ⚙️ <span data-i18n="menu.ajustes"></span>
+          </button>
+          <button class="boton" id="btnComoSeJuega">
+            ❓ <span data-i18n="menu.comoSeJuega"></span>
+          </button>
         </div>
       </div>
     </section>
@@ -52,21 +65,32 @@
     <!-- ============ AJUSTES ============ -->
     <section class="pantalla oculta" id="pantallaAjustes">
       <div class="tarjeta">
-        <h2>⚙️ Ajustes</h2>
+        <h2>⚙️ <span data-i18n="ajustes.titulo"></span></h2>
         <p class="nota" id="notaBloqueo"></p>
 
+        <!-- El idioma no es una regla: se puede cambiar en
+             cualquier momento, también en mitad de partida,
+             y queda guardado. Las opciones las rellena el
+             motor de idiomas con el nombre nativo de cada
+             idioma; lo que aún no esté traducido sale en
+             español mientras tanto. -->
         <div class="fila-ajuste">
-          <label for="ajTema">Tema visual</label>
+          <label for="ajIdioma" data-i18n="ajustes.idioma"></label>
+          <select id="ajIdioma"></select>
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajTema" data-i18n="ajustes.tema"></label>
           <select id="ajTema">
-            <option value="clasico">Clásico</option>
-            <option value="oscuro">Oscuro</option>
-            <option value="claro">Claro</option>
-            <option value="jardin">Jardín de la oca</option>
+            <option value="clasico" data-i18n="tema.clasico"></option>
+            <option value="oscuro" data-i18n="tema.oscuro"></option>
+            <option value="claro" data-i18n="tema.claro"></option>
+            <option value="jardin" data-i18n="tema.jardin"></option>
           </select>
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajSonido">Sonidos</label>
+          <label for="ajSonido" data-i18n="ajustes.sonidos"></label>
           <input type="checkbox" id="ajSonido" checked />
         </div>
 
@@ -76,40 +100,49 @@
              propio). Se puede cambiar también en mitad de
              partida, desde el botón ⚙️ de la partida. -->
         <div class="fila-ajuste">
-          <label for="ajDaltonismo">Ayuda para daltonismo</label>
+          <label for="ajDaltonismo" data-i18n="ajustes.daltonismo"></label>
           <input type="checkbox" id="ajDaltonismo" />
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajVolumen">Volumen</label>
-          <input type="range" id="ajVolumen" min="0" max="100" value="70" />
+          <label for="ajVolumen" data-i18n="ajustes.volumen"></label>
+          <input type="range" id="ajVolumen" min="0" max="100" value="70"
+                 data-i18n-aria-label="ajustes.volumen" />
         </div>
 
-        <button class="boton" id="btnVolverAjustes">⬅️ Volver</button>
+        <button class="boton" id="btnVolverAjustes">
+          ⬅️ <span data-i18n="comun.volver"></span>
+        </button>
       </div>
     </section>
 
     <!-- ============ CÓMO SE JUEGA ============ -->
     <section class="pantalla oculta" id="pantallaComoSeJuega">
       <div class="tarjeta">
-        <h2>❓ Cómo se juega</h2>
-        <!-- Las frases salen de config.js (comoSeJuega) -->
+        <h2>❓ <span data-i18n="comoSeJuega.titulo"></span></h2>
+        <!-- Las frases salen de src/idiomas/ (comoSeJuega.linea1…) -->
         <ul class="lista-reglas" id="listaComoSeJuega"></ul>
-        <button class="boton" id="btnVolverComoSeJuega">⬅️ Volver</button>
+        <button class="boton" id="btnVolverComoSeJuega">
+          ⬅️ <span data-i18n="comun.volver"></span>
+        </button>
       </div>
     </section>
 
     <!-- ============ PARTIDA ============ -->
     <section class="pantalla oculta" id="pantallaJuego">
       <div class="barra-partida">
-        <span id="modoTexto">Partida</span>
+        <span id="modoTexto"></span>
         <span class="barra-botones">
           <!-- Ajustes sin perder la partida: al volver se
-               sigue donde se estaba (tema, sonido y ayuda
-               para daltonismo se pueden tocar en mitad de
-               partida, como en tus otros juegos) -->
-          <button class="boton boton-pequeno" id="btnAjustesPartida">⚙️ Ajustes</button>
-          <button class="boton boton-pequeno" id="btnSalirPartida">⬅️ Salir</button>
+               sigue donde se estaba (idioma, tema, sonido y
+               ayuda para daltonismo se pueden tocar en mitad
+               de partida, como en tus otros juegos) -->
+          <button class="boton boton-pequeno" id="btnAjustesPartida">
+            ⚙️ <span data-i18n="partida.ajustes"></span>
+          </button>
+          <button class="boton boton-pequeno" id="btnSalirPartida">
+            ⬅️ <span data-i18n="comun.salir"></span>
+          </button>
         </span>
       </div>
 
@@ -125,22 +158,22 @@
                y, si es especial, su nombre); lo que pasa en
                la partida se anuncia en turno y mensaje -->
           <div class="rejilla-oca" id="rejillaOca" role="group"
-               aria-label="Tablero de la oca: 63 casillas en espiral, de la salida a la meta en el centro"></div>
+               data-i18n-aria-label="tablero.aria"></div>
           <div class="ficha ficha-a" id="fichaA" aria-hidden="true">1</div>
           <div class="ficha ficha-b" id="fichaB" aria-hidden="true">2</div>
         </div>
 
         <div class="panel-lateral">
-          <div class="marcador" aria-label="Marcador">
+          <div class="marcador" data-i18n-aria-label="partida.marcador">
             <div class="marcador-caja" id="marcadorCajaA">
-              <span class="marcador-nombre"><span class="punto-ficha punto-a" aria-hidden="true">1</span><span id="marcadorANombre">Tú</span></span>
+              <span class="marcador-nombre"><span class="punto-ficha punto-a" aria-hidden="true">1</span><span id="marcadorANombre"></span></span>
               <span class="marcador-numero" id="marcadorA">0</span>
-              <span class="marcador-posicion" id="posicionA">en la salida</span>
+              <span class="marcador-posicion" id="posicionA"></span>
             </div>
             <div class="marcador-caja" id="marcadorCajaB">
-              <span class="marcador-nombre"><span class="punto-ficha punto-b" aria-hidden="true">2</span><span id="marcadorBNombre">Máquina</span></span>
+              <span class="marcador-nombre"><span class="punto-ficha punto-b" aria-hidden="true">2</span><span id="marcadorBNombre"></span></span>
               <span class="marcador-numero" id="marcadorB">0</span>
-              <span class="marcador-posicion" id="posicionB">en la salida</span>
+              <span class="marcador-posicion" id="posicionB"></span>
             </div>
           </div>
 
@@ -152,26 +185,21 @@
 
           <div class="zona-dado">
             <!-- El dado también se puede tocar para tirar,
-                 igual que el botón: dos caminos, mismo gesto -->
-            <button type="button" class="dado" id="dado"
-                    aria-label="Dado: 6. Tócalo para tirar">
+                 igual que el botón: dos caminos, mismo gesto.
+                 Su nombre para el lector («Dado: 6…») lo pone
+                 juego.js desde el idioma elegido. -->
+            <button type="button" class="dado" id="dado">
               <span class="punto"></span><span class="punto"></span><span class="punto"></span>
               <span class="punto"></span><span class="punto"></span><span class="punto"></span>
               <span class="punto"></span><span class="punto"></span><span class="punto"></span>
             </button>
-            <button class="boton boton-principal" id="btnTirar">🎲 Tirar el dado</button>
+            <button class="boton boton-principal" id="btnTirar"></button>
           </div>
 
-          <button class="boton oculta" id="btnOtraPartida">
-            🔄 Jugar otra partida
-          </button>
+          <button class="boton oculta" id="btnOtraPartida"
+                  data-i18n="partida.otraPartida"></button>
 
-          <p class="leyenda">
-            🪿🌉🎲 saltan y tiran otra vez · 🏠🔒🕳️ sin tirar ·
-            🌀 a la 30 · 💀 a la salida · 🏁 meta exacta.
-            Puedes tirar tocando el dado o el botón.
-            El detalle, en «Cómo se juega».
-          </p>
+          <p class="leyenda" data-i18n="partida.leyenda"></p>
         </div>
       </div>
     </section>
@@ -184,21 +212,31 @@
            aria-labelledby="cartelTitulo" aria-describedby="cartelTexto">
         <h2 id="cartelTitulo"></h2>
         <p id="cartelTexto"></p>
-        <button class="boton boton-principal" id="btnCerrarCartel">Vale</button>
+        <button class="boton boton-principal" id="btnCerrarCartel"
+                data-i18n="comun.vale"></button>
       </div>
     </div>
 
     <!-- «Pasa el teléfono» para el 1 contra 1 local -->
     <div class="velo oculta" id="pasarTelefono">
       <div class="tarjeta cartel-tarjeta">
-        <h2 id="pasarTexto">Pasa el teléfono</h2>
-        <button class="boton boton-principal" id="btnPasarListo">Ya estoy, ¡a jugar!</button>
+        <h2 id="pasarTexto"></h2>
+        <button class="boton boton-principal" id="btnPasarListo"
+                data-i18n="pasarTelefono.listo"></button>
       </div>
     </div>
 
-    <!-- Orden importante: primero la ficha, luego la base,
-         luego tu juego y por último el que lo conecta todo -->
+    <!-- Orden importante: primero la ficha (config), luego los
+         textos de cada idioma y su motor, luego la base, tu
+         juego y por último el que lo conecta todo -->
     <script src="src/js/config.js"></script>
+    <script src="src/idiomas/es.js"></script>
+    <script src="src/idiomas/en.js"></script>
+    <script src="src/idiomas/fr.js"></script>
+    <script src="src/idiomas/ro.js"></script>
+    <script src="src/idiomas/pt.js"></script>
+    <script src="src/idiomas/it.js"></script>
+    <script src="src/js/idiomas.js"></script>
     <script src="src/js/ajustes.js"></script>
     <script src="src/js/sonidos.js"></script>
     <script src="src/js/pantallas.js"></script>

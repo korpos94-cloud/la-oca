@@ -17,6 +17,15 @@
    una, porque abrir da ventaja. Salir al menú y volver a
    entrar empieza un marcador nuevo.
 
+   Todos los textos salen de src/idiomas/ (Idiomas.t): aquí
+   no se escribe ninguna frase suelta. Al cambiar el idioma
+   en mitad de partida, repintar() vuelve a pintar la
+   pantalla entera —tablero, marcador, turno, mensaje y
+   cartel si se ve— sin tocar posiciones ni turno: el
+   mensaje y el turno se guardan como «cómo se dicen», no
+   como texto ya escrito, para poder decirlos otra vez en
+   el idioma nuevo.
+
    OJO, dos estados y cada uno manda en lo suyo:
      - `estado` es el motor de logica.js: la verdad de la
        partida (posiciones finales, turno, castigos).
@@ -80,22 +89,34 @@
   // menú y entras otra vez muy rápido).
   var numeroPartida = 0;
   var tableroDibujado = false;
+  var iniciado = false; // ya se ha entrado en una partida alguna vez
+  // Turno y mensaje guardados como función que los dice, y
+  // el fin de partida igual: al cambiar de idioma se vuelven
+  // a decir en el idioma nuevo sin perder la partida.
+  var turnoFn = null;
+  var mensajeFn = null;
+  var finActual = null; // { titulo: fn, texto: fn } del último fin
   var elementosCasilla = [];   // para destacar la casilla del efecto
   var casillaDestacada = null;
 
   function $(id) { return document.getElementById(id); }
+  function t(clave, parametros) { return window.Idiomas.t(clave, parametros); }
 
   function nombreDe(ficha) {
     if (modo === 'local') {
-      return ficha === 'A' ? 'Jugador 1' : 'Jugador 2';
+      return t(ficha === 'A' ? 'jugador.uno' : 'jugador.dos');
     }
-    return ficha === 'A' ? 'Tú' : 'La máquina';
+    return t(ficha === 'A' ? 'jugador.tu' : 'jugador.maquina');
   }
 
-  // «Tú sacas», «La máquina saca», «Jugador 1 saca»:
-  // el verbo se conjuga según de quién se hable.
-  function verbo(ficha, formaTu, formaEl) {
-    return (modo === 'maquina' && ficha === 'A') ? formaTu : formaEl;
+  // «Tú sacas» frente a «La máquina saca» / «Jugador 1 saca»:
+  // cada frase tiene su forma para ti (clave acabada en Tu)
+  // y su forma para el otro, en el archivo de idioma.
+  function esTu(ficha) {
+    return modo === 'maquina' && ficha === 'A';
+  }
+  function frase(clave, ficha, parametros) {
+    return t(esTu(ficha) ? clave + 'Tu' : clave, parametros);
   }
 
   function esTurnoMaquina() {
@@ -140,14 +161,12 @@
       // La oca»); el número y el icono de dentro son solo
       // para la vista, para que no se lean dos veces.
       casilla.setAttribute('role', 'img');
-      casilla.setAttribute('aria-label',
-        n === 0 ? 'Salida' :
-        'Casilla ' + n + (especial ? ': ' + especial.nombre : ''));
+      nombrarCasilla(casilla, n, especial);
 
       var numero = document.createElement('span');
       numero.className = 'numero-casilla';
       numero.setAttribute('aria-hidden', 'true');
-      numero.textContent = n === 0 ? 'SALIDA' : String(n);
+      numero.textContent = n === 0 ? t('tablero.salidaCorta') : String(n);
       casilla.appendChild(numero);
 
       if (especial) {
@@ -159,6 +178,31 @@
       }
       rejilla.appendChild(casilla);
       elementosCasilla[n] = casilla;
+    }
+  }
+
+  // Nombre de una casilla para el lector de pantalla, en el
+  // idioma elegido («Salida», «Casilla 5: La oca»…).
+  function nombrarCasilla(casilla, n, especial) {
+    casilla.setAttribute('aria-label',
+      n === 0 ? t('tablero.salida') :
+      especial
+        ? t('tablero.casillaEspecial',
+            { casilla: n, nombre: t('casilla.' + especial.tipo) })
+        : t('tablero.casilla', { casilla: n }));
+  }
+
+  // Al cambiar de idioma, las casillas ya dibujadas se
+  // renombran sin redibujar el tablero.
+  function repintarTableroTextos() {
+    if (!tableroDibujado) return;
+    for (var n = 0; n <= Logica.META; n++) {
+      var casilla = elementosCasilla[n];
+      if (!casilla) continue;
+      nombrarCasilla(casilla, n, Logica.especialDe(n));
+      if (n === 0 && casilla.children[0]) {
+        casilla.children[0].textContent = t('tablero.salidaCorta');
+      }
     }
   }
 
@@ -192,23 +236,24 @@
       partidaEnCurso && turnoEnPantalla === ficha);
   }
 
-  var NOMBRE_MOTIVO = {
-    posada: 'la posada', carcel: 'la cárcel', pozo: 'el pozo'
-  };
-
   function textoPosicion(ficha) {
     var texto = posicionesVisual[ficha] === 0
-      ? 'en la salida'
-      : 'casilla ' + posicionesVisual[ficha];
+      ? t('partida.enLaSalida')
+      : t('partida.enCasilla', { casilla: posicionesVisual[ficha] });
     if (esperaEnPantalla[ficha] > 0) {
-      texto += ' · sin tirar ' + esperaEnPantalla[ficha] +
-        (esperaEnPantalla[ficha] === 1 ? ' turno' : ' turnos') +
-        ' (' + NOMBRE_MOTIVO[motivoEnPantalla[ficha]] + ')';
+      texto += t(esperaEnPantalla[ficha] === 1
+          ? 'partida.sinTirar' : 'partida.sinTirarPlural', {
+        turnos: esperaEnPantalla[ficha],
+        motivo: t('motivo.' + motivoEnPantalla[ficha])
+      });
     }
     return texto;
   }
 
   function pintar() {
+    $('modoTexto').textContent = !iniciado
+      ? t('partida.titulo')
+      : t(modo === 'local' ? 'partida.modoLocal' : 'partida.modoMaquina');
     pintarFicha('A');
     pintarFicha('B');
     $('marcadorANombre').textContent = nombreDe('A');
@@ -236,27 +281,34 @@
     dado.classList.toggle('tocable', !boton.disabled);
     nombrarDado();
     boton.textContent = esTurnoMaquina()
-      ? '🤖 Tira la máquina…'
-      : '🎲 Tirar el dado' +
-        (modo === 'local' ? ' (' + nombreDe(turnoEnPantalla) + ')' : '');
+      ? t('partida.tiraMaquina')
+      : modo === 'local'
+        ? t('partida.tirarDadoLocal', { nombre: nombreDe(turnoEnPantalla) })
+        : t('partida.tirarDado');
   }
 
   function decirTurno(tiraOtraVez) {
-    if (tiraOtraVez) {
-      $('turnoTexto').textContent = esTurnoMaquina()
-        ? 'La máquina tira otra vez'
-        : '¡' + nombreDe(turnoEnPantalla) + ' ' +
-          verbo(turnoEnPantalla, 'tiras', 'tira') + ' otra vez!';
-    } else {
-      $('turnoTexto').textContent = esTurnoMaquina()
-        ? 'Turno de la máquina'
-        : 'Turno de ' + nombreDe(turnoEnPantalla);
-    }
+    var ficha = turnoEnPantalla;
+    turnoFn = function () {
+      if (tiraOtraVez) {
+        return esTurnoMaquina()
+          ? t('turno.otraVezMaquina')
+          : frase('turno.otraVez', ficha, { nombre: nombreDe(ficha) });
+      }
+      return esTurnoMaquina()
+        ? t('turno.maquina')
+        : t('turno.de', { nombre: nombreDe(ficha) });
+    };
+    $('turnoTexto').textContent = turnoFn();
     pintarBotonDado();
   }
 
-  function decirMensaje(texto) {
-    $('mensajeTexto').textContent = texto;
+  // El mensaje se guarda como función que lo dice, para
+  // poder repetirlo en otro idioma si se cambia en mitad
+  // de partida.
+  function decirMensaje(fn) {
+    mensajeFn = fn;
+    $('mensajeTexto').textContent = mensajeFn();
   }
 
   // --- El dado: se pinta con puntos, como un dado de verdad ---
@@ -282,8 +334,9 @@
   // toca; si no, no promete un toque que no hace nada.
   function nombrarDado() {
     var tocable = partidaEnCurso && !ocupado && !esTurnoMaquina();
-    $('dado').setAttribute('aria-label',
-      'Dado: ' + caraDado + (tocable ? '. Tócalo para tirar' : ''));
+    $('dado').setAttribute('aria-label', tocable
+      ? t('partida.dadoTocalo', { cara: caraDado })
+      : t('partida.dado', { cara: caraDado }));
   }
 
   // --- Flujo de una partida ---
@@ -299,13 +352,15 @@
     turnoEnPantalla = estado.turno;
     partidaEnCurso = true;
     ocupado = false;
+    finActual = null;
     destacar(null);
     pintarDado(6);
     pintar();
     decirTurno(false);
-    decirMensaje(nombreDe(turnoEnPantalla) + ' ' +
-      verbo(turnoEnPantalla, 'abres', 'abre') +
-      ' la partida desde la salida.');
+    var abre = turnoEnPantalla;
+    decirMensaje(function () {
+      return frase('mensaje.abre', abre, { nombre: nombreDe(abre) });
+    });
     if (esTurnoMaquina()) programarMaquina();
   }
 
@@ -314,21 +369,32 @@
     partidaEnCurso = false;
     ocupado = false;
     marcador[ganador]++;
+    var marcadorFinal = { A: marcador.A, B: marcador.B };
+    var desdeOca = !!(resultado.efecto &&
+      resultado.efecto.tipo === 'oca');
+    var casillaOca = resultado.efecto ? resultado.efecto.casilla : null;
 
-    var titulo, texto;
-    if (modo === 'maquina') {
-      titulo = ganador === 'A' ? '¡Has ganado! 🎉' : 'Gana la máquina 🤖';
-    } else {
-      titulo = '¡Gana ' + nombreDe(ganador) + '! 🎉';
-    }
-    var comoLlego = (resultado.efecto && resultado.efecto.tipo === 'oca')
-      ? ' ha saltado de oca en oca desde la 59 hasta el jardín (63).'
-      : ' ha caído exacto en la casilla 63, el jardín.';
-    if (modo === 'maquina' && ganador === 'A') {
-      comoLlego = comoLlego.replace(' ha ', ' has ');
-    }
-    texto = nombreDe(ganador) + comoLlego +
-      ' Marcador: ' + marcador.A + ' – ' + marcador.B + '.';
+    // Título y texto como funciones: si se cambia el idioma
+    // con el cartel a la vista, se dicen en el idioma nuevo.
+    finActual = {
+      titulo: function () {
+        if (modo === 'maquina') {
+          return t(ganador === 'A' ? 'fin.hasGanado' : 'fin.ganaMaquina');
+        }
+        return t('fin.gana', { nombre: nombreDe(ganador) });
+      },
+      texto: function () {
+        var comoLlego = frase(
+          desdeOca ? 'fin.textoOca' : 'fin.textoExacto', ganador, {
+            nombre: nombreDe(ganador),
+            desde: casillaOca,
+            meta: Logica.META
+          });
+        return comoLlego + t('fin.marcador', {
+          marcadorA: marcadorFinal.A, marcadorB: marcadorFinal.B
+        });
+      }
+    };
 
     if (modo === 'maquina' && ganador === 'A') {
       window.Sonidos.acierto();
@@ -338,8 +404,9 @@
 
     sincronizarEspera();
     pintar();
-    $('turnoTexto').textContent = titulo;
-    decirMensaje(texto);
+    turnoFn = finActual.titulo;
+    $('turnoTexto').textContent = turnoFn();
+    decirMensaje(finActual.texto);
 
     // La próxima partida abre el otro: abrir da ventaja y
     // así se reparte.
@@ -347,7 +414,7 @@
 
     // Cartel de fin: la base lo enseña una sola vez por
     // partida.
-    avisos.fin(titulo, texto);
+    avisos.fin(finActual.titulo(), finActual.texto());
   }
 
   function sincronizarEspera() {
@@ -386,8 +453,11 @@
       }
       $('dado').classList.remove('rodando');
       pintarDado(cara);
-      decirMensaje(nombreDe(resultado.ficha) + ' ' +
-        verbo(resultado.ficha, 'sacas', 'saca') + ' un ' + cara + '.');
+      decirMensaje(function () {
+        return frase('mensaje.saca', resultado.ficha, {
+          nombre: nombreDe(resultado.ficha), dado: cara
+        });
+      });
       andar(resultado);
     }
     rodar();
@@ -415,7 +485,7 @@
   // especial, se cuenta su efecto, suena y la ficha salta
   // (o se queda castigada) antes de pasar el turno.
   function llegar(resultado) {
-    decirMensaje(mensajeDeTirada(resultado));
+    decirMensaje(function () { return mensajeDeTirada(resultado); });
     destacar(resultado.casillaDado);
 
     var efecto = resultado.efecto;
@@ -477,38 +547,38 @@
     }
   }
 
-  // El relato completo de la tirada, en español sencillo:
-  // dado, rebote si lo hay, efecto y turnos perdidos.
+  // El relato completo de la tirada: dado, rebote si lo
+  // hay, efecto y turnos perdidos. Todas las frases salen
+  // del archivo de idioma.
   function mensajeDeTirada(resultado) {
     var ficha = resultado.ficha;
-    var nombre = nombreDe(ficha);
-    var efecto = resultado.efecto;
-    var mensaje = nombre + ' ' + verbo(ficha, 'sacas', 'saca') +
-      ' un ' + resultado.dado;
+    var mensaje = frase('mensaje.sacaBase', ficha, {
+      nombre: nombreDe(ficha), dado: resultado.dado
+    });
 
     if (resultado.rebote) {
-      mensaje += ', ' + verbo(ficha, 'te pasas', 'se pasa') +
-        ' de la meta y ' + verbo(ficha, 'rebotas', 'rebota') +
-        ' hasta la casilla ' + resultado.casillaDado + '.';
+      mensaje += frase('mensaje.rebote', ficha,
+        { casilla: resultado.casillaDado });
     } else if (resultado.casillaDado === 0) {
-      mensaje += ' y ' + verbo(ficha, 'quedas', 'queda') + ' en la salida.';
+      mensaje += frase('mensaje.quedaSalida', ficha);
     } else {
-      mensaje += ' y ' + verbo(ficha, 'quedas', 'queda') +
-        ' en la casilla ' + resultado.casillaDado + '.';
+      mensaje += frase('mensaje.quedaCasilla', ficha,
+        { casilla: resultado.casillaDado });
     }
 
-    if (efecto) {
+    if (resultado.efecto) {
       mensaje += ' ' + fraseEfecto(resultado);
     }
 
     resultado.saltos.forEach(function (salto) {
-      mensaje += ' ' + nombreDe(salto.ficha) + ' ' +
-        verbo(salto.ficha, 'pierdes', 'pierde') + ' este turno (' +
-        NOMBRE_MOTIVO[salto.motivo] + ')' +
-        (salto.quedan > 0
-          ? ', ' + verbo(salto.ficha, 'te quedan', 'le quedan') + ' ' +
-            salto.quedan + ' por perder.'
-          : '.');
+      mensaje += frase('mensaje.pierdeTurno', salto.ficha, {
+        nombre: nombreDe(salto.ficha),
+        motivo: t('motivo.' + salto.motivo)
+      });
+      mensaje += salto.quedan > 0
+        ? frase('mensaje.quedanPorPerder', salto.ficha,
+            { turnos: salto.quedan })
+        : '.';
     });
 
     return mensaje;
@@ -516,56 +586,40 @@
 
   function fraseEfecto(resultado) {
     var ficha = resultado.ficha;
-    var nombre = nombreDe(ficha);
     var efecto = resultado.efecto;
-    var otraVez = ' y ' + verbo(ficha, 'tiras', 'tira') + ' otra vez.';
+    var datos = {
+      nombre: nombreDe(ficha),
+      desde: efecto.casilla,
+      destino: efecto.destino,
+      turnos: efecto.pierdeTurnos
+    };
 
     switch (efecto.tipo) {
       case 'oca':
-        if (efecto.gana) {
-          return '🪿 ¡De oca en oca y tiro porque me toca! ' + nombre +
-            ' ' + verbo(ficha, 'saltas', 'salta') +
-            ' de la 59 al jardín (63).';
-        }
-        return '🪿 ¡De oca en oca y tiro porque me toca! ' + nombre +
-          ' ' + verbo(ficha, 'saltas', 'salta') + ' a la casilla ' +
-          efecto.destino + otraVez;
+        return frase(efecto.gana ? 'efecto.ocaJardin' : 'efecto.oca',
+          ficha, datos);
       case 'puente':
-        return '🌉 ¡De puente a puente y tiro porque me lleva la ' +
-          'corriente! ' + nombre + ' ' + verbo(ficha, 'pasas', 'pasa') +
-          ' de la ' + efecto.casilla + ' a la ' + efecto.destino + otraVez;
+        return frase('efecto.puente', ficha, datos);
       case 'dados':
-        return '🎲 ¡De dado a dado y tiro porque me ha tocado! ' +
-          nombre + ' ' + verbo(ficha, 'pasas', 'pasa') +
-          ' de la ' + efecto.casilla + ' a la ' + efecto.destino + otraVez;
+        return frase('efecto.dados', ficha, datos);
       case 'posada':
-        return '🏠 ' + nombre + ' ' + verbo(ficha, 'caes', 'cae') +
-          ' en la posada y ' + verbo(ficha, 'pierdes', 'pierde') +
-          ' un turno.';
+        return frase('efecto.posada', ficha, datos);
       case 'pozo': {
-        var frase = '🕳️ ' + nombre + ' ' + verbo(ficha, 'caes', 'cae') +
-          ' en el pozo: sin tirar hasta que el otro caiga y ' +
-          verbo(ficha, 'te rescate', 'le rescate') + ', o ' +
-          verbo(ficha, 'pasen 3 turnos tuyos', 'pasen 3 turnos suyos') + '.';
+        var frasePozo = frase('efecto.pozo', ficha, datos);
         if (resultado.rescatado) {
-          frase += ' Además ' + verbo(ficha, 'rescatas', 'rescata') +
-            ' a ' + nombreDe(resultado.rescatado) + ', que queda libre.';
+          frasePozo += frase('efecto.pozoRescate', ficha,
+            { rescatado: nombreDe(resultado.rescatado) });
         }
-        return frase;
+        return frasePozo;
       }
       case 'laberinto':
-        return '🌀 ' + nombre + ' ' + verbo(ficha, 'caes', 'cae') +
-          ' en el laberinto y ' + verbo(ficha, 'retrocedes', 'retrocede') +
-          ' a la casilla 30.';
+        return frase('efecto.laberinto', ficha, datos);
       case 'carcel':
-        return '🔒 ' + nombre + ' ' + verbo(ficha, 'caes', 'cae') +
-          ' en la cárcel y ' + verbo(ficha, 'pierdes', 'pierde') +
-          ' dos turnos.';
+        return frase('efecto.carcel', ficha, datos);
       case 'calavera':
-        return '💀 ¡La calavera! ' + nombre + ' ' +
-          verbo(ficha, 'vuelves', 'vuelve') + ' a la salida.';
+        return frase('efecto.calavera', ficha, datos);
       case 'meta':
-        return '🏁 ¡El jardín de la oca!';
+        return t('efecto.meta');
       default:
         return '';
     }
@@ -582,12 +636,9 @@
     iniciar: function (modoElegido, ajustes, avisosDeLaBase) {
       modo = modoElegido;
       avisos = avisosDeLaBase;
+      iniciado = true;
       marcador = { A: 0, B: 0 };
       abrePartida = 'A'; // la primera partida la abres tú / Jugador 1
-
-      $('modoTexto').textContent = modo === 'local'
-        ? '👥 1 contra 1 local'
-        : '🤖 Contra la máquina';
 
       dibujarTablero();
       $('btnTirar').onclick = function () {
@@ -603,6 +654,22 @@
       };
 
       empezarPartida();
+    },
+
+    // Repinta la partida en el idioma elegido, sin tocar
+    // posiciones, turno ni marcador. Lo llama la base al
+    // cambiar el idioma en Ajustes, también en mitad de
+    // partida o con el cartel de fin a la vista.
+    repintar: function () {
+      repintarTableroTextos();
+      pintar();
+      if (turnoFn) $('turnoTexto').textContent = turnoFn();
+      if (mensajeFn) $('mensajeTexto').textContent = mensajeFn();
+      if (finActual && window.Pantallas &&
+          window.Pantallas.actualizarCartelSiVisible) {
+        window.Pantallas.actualizarCartelSiVisible(
+          finActual.titulo(), finActual.texto());
+      }
     },
 
     detener: function () {

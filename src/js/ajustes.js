@@ -12,17 +12,20 @@
 
    Otra regla de tus juegos: los ajustes de REGLAS (los que
    cambian la partida, como la dificultad) se bloquean
-   mientras hay partida en curso. El sonido, el tema y la
-   ayuda para daltonismo se pueden cambiar en cualquier
-   momento, también en mitad de partida: solo cambian cómo
-   se ve y se oye, nunca las reglas.
+   mientras hay partida en curso. El idioma, el sonido, el
+   tema y la ayuda para daltonismo se pueden cambiar en
+   cualquier momento, también en mitad de partida: solo
+   cambian cómo se lee, se ve y se oye, nunca las reglas.
    ============================================================ */
 
 (function () {
   'use strict';
 
   // Valores de fábrica: los que se usan la primera vez.
+  // El idioma es la excepción: la primera vez, sin nada
+  // guardado, se detecta el idioma del teléfono (ver cargar).
   var POR_DEFECTO = {
+    idioma: 'es',         // 'es' | 'en' | 'fr' | 'ro' | 'pt' | 'it'
     tema: 'clasico',      // 'clasico' | 'oscuro' | 'claro' | 'jardin'
     sonido: true,         // sonidos sí / no
     daltonismo: false,    // ayuda para daltonismo: símbolos y bordes además de color
@@ -34,14 +37,23 @@
   };
 
   // Ajustes que son reglas del juego: bloqueados en partida.
-  // Al crear un juego nuevo, añade aquí tus reglas (p. ej.
-  // 'metaPuntos' en el dominó).
-  var REGLAS = []; // en la oca, de momento, ninguna regla ajustable
+  // La lista la define el juego en config.js
+  // (reglas.clavesBloqueadas); en la oca va vacía, porque
+  // no hay ninguna regla ajustable desde la pantalla.
+  var reglasConfig = window.CONFIG_JUEGO && window.CONFIG_JUEGO.reglas;
+  var REGLAS = (reglasConfig &&
+    Array.isArray(reglasConfig.clavesBloqueadas))
+    ? reglasConfig.clavesBloqueadas.slice()
+    : [];
 
   // Valores válidos de cada ajuste de lista. Si llega algo
   // raro (un dato viejo o corrupto), se ignora y se usa el
   // de fábrica, en vez de romper el juego.
   var VALIDOS = {
+    // El idioma solo puede ser uno de los seis previstos.
+    idioma: window.Idiomas
+      ? window.Idiomas.CODIGOS.slice()
+      : ['es', 'en', 'fr', 'ro', 'pt', 'it'],
     tema: ['clasico', 'oscuro', 'claro', 'jardin']
   };
 
@@ -68,6 +80,7 @@
 
   // Lee los ajustes guardados. Se llama una vez al arrancar.
   function cargar() {
+    var idiomaGuardado = false;
     try {
       var texto = window.localStorage.getItem(claveGuardado());
       if (texto) {
@@ -75,12 +88,21 @@
         Object.keys(POR_DEFECTO).forEach(function (clave) {
           if (esValido(clave, guardados[clave])) {
             actuales[clave] = guardados[clave];
+            if (clave === 'idioma') idiomaGuardado = true;
           }
         });
       }
     } catch (e) {
       // Si el guardado falla (modo privado, etc.), el juego
       // sigue con los valores de fábrica. Nunca se rompe.
+    }
+    // Primera vez (o guardado viejo sin idioma, de antes de
+    // que existiera este ajuste): se detecta el idioma del
+    // teléfono. En cuanto el jugador elige un idioma en
+    // Ajustes, queda guardado y manda lo guardado. Los demás
+    // ajustes viejos se conservan tal cual.
+    if (!idiomaGuardado && window.Idiomas) {
+      actuales.idioma = window.Idiomas.detectar();
     }
     return obtener();
   }
@@ -101,6 +123,8 @@
   // { ok: false, motivo: '...' } si no se puede:
   //  - valor no válido, o
   //  - es una regla y hay partida en curso.
+  // El idioma no es una regla: se puede cambiar también en
+  // partida, y queda guardado como los demás ajustes.
   function cambiar(clave, valor, partidaEnCurso) {
     if (!esValido(clave, valor)) {
       return { ok: false, motivo: 'valor-no-valido' };

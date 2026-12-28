@@ -1,15 +1,42 @@
 # La oca — completa y pulida (tandas 9, 10 y 11)
 
-Juego de la oca en local, construido sobre la base común de la
+Juego de la oca, construido sobre la base común de la
 tanda 6. La tanda 9 trajo el tablero, el dado, las fichas, los
 turnos y el rebote; la tanda 10 completó el efecto de todas
 las casillas especiales; la tanda 11 lo ha pulido y ha dejado
 diseñado el online a futuro (en `../DISENO-ONLINE.md`, sin
 montar nada). Después se le ha metido la accesibilidad de tu
-patrón (abajo). **Sin subir a GitHub y sin publicar**: eso
-espera tu «adelante» para crear su repositorio y publicarla
-en GitHub Pages (después del tres en raya y los minijuegos,
-en el orden acordado).
+patrón y los idiomas, como en el dominó (abajo). Publicado en
+https://korpos94-cloud.github.io/la-oca/ (repositorio
+`korpos94-cloud/la-oca`, rama `main`).
+
+## Idiomas (2026-12-29)
+
+- **Todos los textos viven en `src/idiomas/`**: `es.js`,
+  `en.js`, `fr.js`, `ro.js`, `pt.js` e `it.js`, con el motor
+  `src/js/idiomas.js` de la base común. Menú, ajustes, «Cómo
+  se juega», nombres y frases de las casillas especiales,
+  mensajes, carteles y nombres para el lector de pantalla:
+  nada va escrito suelto en el código ni en el HTML.
+- **El español está completo**; los demás idiomas están
+  preparados y vacíos a propósito, sin traducciones
+  inventadas: lo que les falte sale en español (caída al
+  español) hasta que se rellenen por tandas.
+- **Selector «Idioma» en Ajustes**, con el nombre nativo de
+  cada idioma. La primera vez se detecta el idioma del
+  teléfono; la elección queda guardada y se puede cambiar
+  también en mitad de partida, sin perder posición ni turno:
+  tablero, marcador, turno, mensaje y cartel se repintan al
+  momento en el idioma nuevo.
+- **Las reglas van como configuración** en `config.js`
+  (meta, casillas especiales, destinos, turnos de posada,
+  pozo y cárcel): `logica.js` lee esos números y «Cómo se
+  juega» los enseña, sin cambiar el comportamiento de
+  siempre (oca de la 59 al jardín y gana, pozo con tope de
+  3 turnos, cárcel 52 dos turnos, meta exacta con rebote).
+- La caché sin conexión sube a la **v5**, con los archivos
+  de idiomas dentro, para que el teléfono coja la versión
+  entera, nunca mezclada.
 
 ## Accesibilidad (adelanto en local, 2026-12-28)
 
@@ -37,8 +64,8 @@ en el orden acordado).
   (`aria-live`); cada casilla se puede recorrer con su nombre
   («Casilla 5: La oca»); y el cartel de fin es un aviso
   (`alertdialog`) que recibe el foco.
-- La caché sin conexión sube a la **v4**, para que al publicarla
-  el teléfono coja la versión entera, nunca mezclada.
+- La caché sin conexión subió a la **v4** con la
+  accesibilidad (y a la v5 con los idiomas, arriba).
 
 ## Pulido de la tanda 11
 
@@ -104,8 +131,8 @@ en el orden acordado).
   una especial no dispara el efecto de la casilla donde
   aterrizas (si no, puentes y dados serían un bucle sin fin).
 - Todo lo de tu patrón, heredado de la base común: menú de
-  inicio, ajustes guardados (tema, sonido, ayuda para
-  daltonismo, volumen), «Cómo se
+  inicio, ajustes guardados (idioma, tema, sonido, ayuda
+  para daltonismo, volumen), «Cómo se
   juega» con cada casilla explicada, sonidos sin archivos
   (dado, paso, rebote, salto, castigo, fin), temas, manifest y
   service worker para jugar sin conexión, iconos SVG propios,
@@ -130,8 +157,12 @@ oca/
     ├── css/
     │   ├── base.css      Aspecto del menú y los temas (base común).
     │   └── juego.css     Tablero, fichas, dado y panel.
+    ├── idiomas/          Los textos: es, en, fr, ro, pt, it
+    │                     (español completo, demás con
+    │                     caída al español).
     └── js/
-        ├── config.js     Nombre del juego y «Cómo se juega».
+        ├── config.js     Identidad y reglas como configuración.
+        ├── idiomas.js    El motor de idiomas (base común).
         ├── ajustes.js    Ajustes guardados (única fuente).
         ├── sonidos.js    Sonidos sin archivos.
         ├── pantallas.js  Mostrar pantallas y carteles.

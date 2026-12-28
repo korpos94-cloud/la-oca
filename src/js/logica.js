@@ -26,46 +26,60 @@
    han elegido las más habituales en España y que nunca
    dejan una partida de dos bloqueada para siempre. En
    «Cómo se juega» están escritas tal cual se juegan aquí.
+
+   Los NÚMEROS de estas reglas (meta, casillas especiales,
+   destinos y turnos de castigo) viven como configuración
+   en config.js y este archivo los lee de ahí; los NOMBRES
+   de las casillas viven en src/idiomas/ (casilla.oca,
+   casilla.puente…), porque son textos del jugador. Aquí
+   solo quedan el tipo y el icono de cada especial.
    ============================================================ */
 
 (function () {
   'use strict';
 
-  var META = 63;
-  var COLUMNAS = 8;
-  var FILAS = 8; // 8 x 8 = 64 huecos: la salida + las 63 casillas
+  // Las reglas como configuración (config.js). Si faltara
+  // la configuración, se usan los valores tradicionales de
+  // siempre, para que las reglas nunca queden a medias.
+  var REGLAS = (window.CONFIG_JUEGO && window.CONFIG_JUEGO.reglas) || {};
+  var META = REGLAS.meta || 63;
+  var COLUMNAS = REGLAS.columnas || 8;
+  var FILAS = REGLAS.filas || 8; // 8 x 8 = 64: salida + 63 casillas
+  var CARAS_DADO = REGLAS.carasDado || 6;
+  var OCAS = REGLAS.ocas || [5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59];
+  var PUENTES = REGLAS.puentes || [6, 12];
+  var DADOS = REGLAS.dados || [26, 53];
+  var POSADA = REGLAS.posada || { casilla: 19, turnos: 1 };
+  var POZO = REGLAS.pozo || { casilla: 31, turnos: 3 };
+  var CARCEL = REGLAS.carcel || { casilla: 52, turnos: 2 };
+  var LABERINTO = REGLAS.laberinto || { casilla: 42, destino: 30 };
+  var CALAVERA = REGLAS.calavera || { casilla: 58, destino: 0 };
+  var ULTIMA_OCA_AL_JARDIN = REGLAS.ultimaOcaSaltaAlJardin !== false;
+  var TURNOS_POZO = POZO.turnos; // tope del pozo si nadie te rescata
 
-  /* Casillas especiales del tablero tradicional español.
-     Aquí solo se nombran y se pintan; su efecto lo calcula
+  /* Casillas especiales del tablero tradicional español,
+     montadas desde la configuración: tipo e icono. El
+     nombre que ve el jugador está en src/idiomas/
+     (casilla.oca, casilla.puente…); su efecto lo calcula
      efectoDe() más abajo, en un solo sitio. */
-  var ESPECIALES = {
-    5:  { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    9:  { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    14: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    18: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    23: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    27: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    32: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    36: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    41: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    45: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    50: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    54: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    59: { tipo: 'oca',       nombre: 'La oca',     icono: '🪿' },
-    6:  { tipo: 'puente',    nombre: 'El puente',  icono: '🌉' },
-    12: { tipo: 'puente',    nombre: 'El puente',  icono: '🌉' },
-    19: { tipo: 'posada',    nombre: 'La posada',  icono: '🏠' },
-    26: { tipo: 'dados',     nombre: 'Los dados',  icono: '🎲' },
-    53: { tipo: 'dados',     nombre: 'Los dados',  icono: '🎲' },
-    31: { tipo: 'pozo',      nombre: 'El pozo',    icono: '🕳️' },
-    42: { tipo: 'laberinto', nombre: 'El laberinto', icono: '🌀' },
-    52: { tipo: 'carcel',    nombre: 'La cárcel',  icono: '🔒' },
-    58: { tipo: 'calavera',  nombre: 'La calavera', icono: '💀' },
-    63: { tipo: 'meta',      nombre: 'El jardín (meta)', icono: '🏁' }
+  var ICONOS = {
+    oca: '🪿', puente: '🌉', posada: '🏠', dados: '🎲',
+    pozo: '🕳️', laberinto: '🌀', carcel: '🔒',
+    calavera: '💀', meta: '🏁'
   };
-
-  var OCAS = [5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59];
-  var TURNOS_POZO = 3; // tope del pozo si nadie te rescata
+  var ESPECIALES = {};
+  function marcarEspecial(casilla, tipo) {
+    ESPECIALES[casilla] = { tipo: tipo, icono: ICONOS[tipo] };
+  }
+  OCAS.forEach(function (n) { marcarEspecial(n, 'oca'); });
+  PUENTES.forEach(function (n) { marcarEspecial(n, 'puente'); });
+  DADOS.forEach(function (n) { marcarEspecial(n, 'dados'); });
+  marcarEspecial(POSADA.casilla, 'posada');
+  marcarEspecial(POZO.casilla, 'pozo');
+  marcarEspecial(LABERINTO.casilla, 'laberinto');
+  marcarEspecial(CARCEL.casilla, 'carcel');
+  marcarEspecial(CALAVERA.casilla, 'calavera');
+  marcarEspecial(META, 'meta');
 
   function especialDe(casilla) {
     return ESPECIALES[casilla] || null;
@@ -73,7 +87,7 @@
 
   /* --- El efecto de caer en una casilla ---
      Devuelve null si es normal. Si es especial:
-       tipo, nombre, icono:  qué casilla es
+       tipo, icono:  qué casilla es (su nombre, en idiomas)
        destino:     dónde queda la ficha tras el efecto
                     (la misma casilla si no se mueve)
        tiraOtraVez: true en ocas, puentes y dados
@@ -94,7 +108,6 @@
 
     var efecto = {
       tipo: especial.tipo,
-      nombre: especial.nombre,
       icono: especial.icono,
       casilla: casilla,
       destino: casilla,
@@ -107,36 +120,40 @@
     switch (especial.tipo) {
       case 'oca': {
         var siguiente = OCAS[OCAS.indexOf(casilla) + 1];
-        // Tras la 59 no hay más ocas: la siguiente es el
-        // jardín (63), y llegar ahí es ganar.
-        efecto.destino = siguiente === undefined ? META : siguiente;
+        // Tras la última oca (la 59) no hay más ocas: la
+        // siguiente es el jardín (63), y llegar ahí es
+        // ganar (config.js: ultimaOcaSaltaAlJardin).
+        if (siguiente === undefined && ULTIMA_OCA_AL_JARDIN) {
+          siguiente = META;
+        }
+        efecto.destino = siguiente === undefined ? casilla : siguiente;
         efecto.tiraOtraVez = efecto.destino !== META;
         efecto.gana = efecto.destino === META;
         break;
       }
       case 'puente':
-        efecto.destino = casilla === 6 ? 12 : 6;
+        efecto.destino = casilla === PUENTES[0] ? PUENTES[1] : PUENTES[0];
         efecto.tiraOtraVez = true;
         break;
       case 'dados':
-        efecto.destino = casilla === 26 ? 53 : 26;
+        efecto.destino = casilla === DADOS[0] ? DADOS[1] : DADOS[0];
         efecto.tiraOtraVez = true;
         break;
       case 'posada':
-        efecto.pierdeTurnos = 1;
+        efecto.pierdeTurnos = POSADA.turnos;
         break;
       case 'pozo':
         efecto.pierdeTurnos = TURNOS_POZO;
         efecto.enPozo = true;
         break;
       case 'laberinto':
-        efecto.destino = 30;
+        efecto.destino = LABERINTO.destino;
         break;
       case 'carcel':
-        efecto.pierdeTurnos = 2;
+        efecto.pierdeTurnos = CARCEL.turnos;
         break;
       case 'calavera':
-        efecto.destino = 0; // la salida
+        efecto.destino = CALAVERA.destino; // la salida
         break;
       case 'meta':
         efecto.gana = true;
@@ -191,7 +208,7 @@
   /* --- El dado --- */
   function tirarDado(azar) {
     var r = (azar || Math.random)();
-    return 1 + Math.floor(r * 6); // de 1 a 6, nunca 0 ni 7
+    return 1 + Math.floor(r * CARAS_DADO); // de 1 a 6, nunca 0 ni 7
   }
 
   /* --- Mover una ficha con el dado ---
@@ -376,6 +393,7 @@
     COLUMNAS: COLUMNAS,
     FILAS: FILAS,
     ESPECIALES: ESPECIALES,
+    REGLAS: REGLAS,
     OCAS: OCAS,
     TURNOS_POZO: TURNOS_POZO,
     especialDe: especialDe,
