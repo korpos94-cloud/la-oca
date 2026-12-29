@@ -35,6 +35,7 @@ window.IDIOMAS_JUEGO.es = {
   textos: {
     // Nombre e identidad del juego
     'juego.titulo': 'La oca',
+    'version.etiqueta': 'Versión {numero}',
     'juego.subtitulo': 'La carrera de las 63 casillas en espiral: tira el dado, salta de oca en oca y llega exacto al jardín. Contra la máquina o contra alguien en el mismo teléfono.',
     'juego.descripcion': 'La oca: tablero de 63 casillas en espiral, contra la máquina o 1 contra 1 local, gratis y sin conexión',
 

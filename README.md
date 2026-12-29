@@ -205,3 +205,13 @@ Las pruebas de estas tandas están un nivel más arriba, en
   se puede añadir cuando decidas que todos tus juegos lo lleven.
 - Online: solo está el hueco en el menú («Próximamente»). Montar
   servidor y cuentas necesita tus decisiones.
+
+## Versión visible y memoria sin conexión
+
+En la esquina inferior derecha se ve en pequeño la versión
+que se está jugando, también con lector de
+pantalla («Versión» y su número). El número vive en un único sitio,
+`src/js/version.js`: de ahí salen el indicador y el nombre de
+la caché sin conexión. Para publicar cualquier arreglo
+futuro basta subir ese número; no hay que tocar el indicador
+ni la caché a mano.

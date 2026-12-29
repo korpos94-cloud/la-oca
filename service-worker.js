@@ -4,14 +4,20 @@
    Guarda una copia del juego en el teléfono. La primera vez
    se descarga; después abre al instante y sin internet.
 
-   ⚠️ CADA VEZ que subas una versión nueva, sube el número
-   de la caché (v1 → v2): si no, los teléfonos seguirán
+   ⚠️ CADA VEZ que subas una versión nueva, sube el número en
+   src/js/version.js: si no, los teléfonos seguirán
    usando la copia vieja guardada. Es la lección aprendida
    con el dominó: la versión nueva tiene que llegar ENTERA,
    nunca mezclada con archivos viejos.
    ============================================================ */
 
-const CACHE_NAME = 'oca-cache-v5'; // idiomas: textos en src/idiomas/ y selector en Ajustes
+// La versión vive en src/js/version.js (única fuente):
+// de ahí salen el indicador de la esquina y este nombre
+// de caché. Para publicar un arreglo, basta subir ese
+// número; el navegador detecta el cambio del archivo
+// importado y descarga la versión nueva entera.
+importScripts('./src/js/version.js');
+const CACHE_NAME = 'oca-cache-v' + globalThis.VERSION_JUEGO; // idiomas: textos en src/idiomas/ y selector en Ajustes
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
@@ -26,6 +32,7 @@ const ASSETS_TO_CACHE = [
   './src/css/base.css',
   './src/css/juego.css',
   './src/js/config.js',
+  './src/js/version.js',
   './src/idiomas/es.js',
   './src/idiomas/en.js',
   './src/idiomas/fr.js',
