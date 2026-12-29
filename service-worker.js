@@ -17,7 +17,7 @@
 // número; el navegador detecta el cambio del archivo
 // importado y descarga la versión nueva entera.
 importScripts('./src/js/version.js');
-const CACHE_NAME = 'oca-cache-v' + globalThis.VERSION_JUEGO; // idiomas: textos en src/idiomas/ y selector en Ajustes
+const CACHE_NAME = 'oca-cache-b' + globalThis.CACHE_BUILD_JUEGO; // idiomas: textos en src/idiomas/ y selector en Ajustes
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
